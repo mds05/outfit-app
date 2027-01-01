@@ -19,7 +19,7 @@ class OutingRepository {
     public List<Outing> load(long owner) {
         return db.sql("SELECT part, from_hour, to_hour FROM outing WHERE account_id = ?").param(owner)
                 .query((row, n) -> new Outing(PartOfDay.valueOf(row.getString(1)), row.getInt(2), row.getInt(3)))
-                .stream().sorted(Comparator.comparing(Outing::part)).toList();
+                .list().stream().sorted(Comparator.comparing(Outing::part)).toList();
     }
 
     @Transactional

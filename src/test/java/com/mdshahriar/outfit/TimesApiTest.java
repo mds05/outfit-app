@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -42,6 +43,15 @@ class TimesApiTest {
         mvc.perform(get("/api/times")).andExpect(jsonPath("$[*].part", contains("MORNING", "EVENING")))
                 .andExpect(jsonPath("$[*].from", contains(8, 17)))
                 .andExpect(jsonPath("$[*].to", contains(12, 22)));
+    }
+
+    /** Outside a transaction, as in real use, because a transaction would tidy up a forgotten connection. */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void openingTheAppManyTimesNeverRunsOutOfConnections() throws Exception {
+        for (int visit = 0; visit < 15; visit++) {
+            mvc.perform(get("/api/times")).andExpect(status().isOk());
+        }
     }
 
     @ParameterizedTest
