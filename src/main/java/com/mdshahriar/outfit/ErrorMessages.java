@@ -32,6 +32,12 @@ class ErrorMessages {
         return new ErrorMessage(e.getMessage());
     }
 
+    @ExceptionHandler(WeatherUnavailableException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    ErrorMessage noForecast(WeatherUnavailableException e) {
+        return new ErrorMessage(e.getMessage());
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     @ResponseStatus(HttpStatus.CONTENT_TOO_LARGE)
     ErrorMessage tooBig() {
