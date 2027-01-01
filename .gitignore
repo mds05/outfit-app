@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+.vscode/
+.env
+data/
+photos/
+
+# Private planning notes
+PLAN.md
+TASTE.md
