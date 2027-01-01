@@ -64,7 +64,18 @@ function edit(item) {
     form.warmth.value = item.warmth;
     form.waterproof.checked = item.waterproof;
   }
+  preview();
   editor.showModal();
+}
+
+/** Shows the photo just chosen, or the saved one, or a drawing that follows the type and colour. */
+function preview() {
+  const chosen = form.photo.files[0];
+  const image = chosen
+    ? element('img', { className: 'photo', alt: '', src: URL.createObjectURL(chosen) })
+    : picture({ photo: editing?.photo, category: form.category.value || 'TOP', colour: form.colour.value });
+  $('preview').replaceChildren(image);
+  $('picker-text').textContent = chosen || editing?.photo ? 'Change photo' : 'Add a photo';
 }
 
 /** Phone photos are far bigger than the screen, so shrink them before sending. */
@@ -83,6 +94,11 @@ async function shrink(file) {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
 }
+
+form.addEventListener('change', () => {
+  $('error').textContent = '';
+  preview();
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
