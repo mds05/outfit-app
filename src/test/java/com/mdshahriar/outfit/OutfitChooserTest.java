@@ -187,19 +187,19 @@ class OutfitChooserTest {
     }
 
     private static Item item(long id, String name, Category category, String colour, int warmth) {
-        return new Item(id, name, category, colour, warmth, false, false, null);
+        return new Item(id, name, category, colour, warmth, false, false, null, null);
     }
 
     private static Item waterproof(Item i) {
-        return new Item(i.id(), i.name(), i.category(), i.colour(), i.warmth(), true, i.inWash(), i.lastWorn());
+        return new Item(i.id(), i.name(), i.category(), i.colour(), i.warmth(), true, i.inWash(), i.lastWorn(), null);
     }
 
     private static Item inWash(Item i) {
-        return new Item(i.id(), i.name(), i.category(), i.colour(), i.warmth(), i.waterproof(), true, i.lastWorn());
+        return new Item(i.id(), i.name(), i.category(), i.colour(), i.warmth(), i.waterproof(), true, i.lastWorn(), null);
     }
 
     private static Item wornDaysAgo(int days, Item i) {
         return new Item(i.id(), i.name(), i.category(), i.colour(), i.warmth(), i.waterproof(), i.inWash(),
-                TODAY.minusDays(days));
+                TODAY.minusDays(days), null);
     }
 }
