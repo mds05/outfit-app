@@ -13,6 +13,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 class ItemRepository {
 
+    private static final String SELECT =
+            "SELECT item.*, (SELECT MAX(worn_on) FROM worn WHERE item_id = item.id) AS last_worn FROM item ";
+
     private final JdbcClient db;
 
     ItemRepository(JdbcClient db) {
@@ -20,11 +23,11 @@ class ItemRepository {
     }
 
     List<Item> findAll(long owner) {
-        return db.sql("SELECT * FROM item WHERE account_id = ? ORDER BY id").param(owner).query(ItemRepository::toItem).list();
+        return db.sql(SELECT + "WHERE account_id = ? ORDER BY id").param(owner).query(ItemRepository::toItem).list();
     }
 
     Item find(long owner, long id) {
-        return db.sql("SELECT * FROM item WHERE account_id = ? AND id = ?").params(owner, id).query(ItemRepository::toItem)
+        return db.sql(SELECT + "WHERE account_id = ? AND id = ?").params(owner, id).query(ItemRepository::toItem)
                 .optional().orElseThrow(ItemNotFoundException::new);
     }
 
@@ -50,11 +53,6 @@ class ItemRepository {
     void setInWash(long owner, long id, boolean inWash) {
         mustExist(db.sql("UPDATE item SET in_wash = ? WHERE account_id = ? AND id = ?")
                 .params(inWash, owner, id).update());
-    }
-
-    void setLastWorn(long owner, long id, LocalDate day) {
-        mustExist(db.sql("UPDATE item SET last_worn = ? WHERE account_id = ? AND id = ?")
-                .params(day, owner, id).update());
     }
 
     void delete(long owner, long id) {

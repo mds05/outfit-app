@@ -1,112 +1,196 @@
-import { api, element, picture } from './common.js';
+import { api, clock, element, PARTS, picture } from './common.js';
 
 const $ = id => document.getElementById(id);
-const hours = $('hours');
-let weather;
-let skip = 0;
-let outfit;
+const SECONDS_PER_CARD = 6;
+const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+let cards = []; // the front card is first
+let playing = false;
+let lastTurn = 0;
 
-for (let hour = 0; hour < 24; hour++) {
-  const label = `${String(hour).padStart(2, '0')}:00`;
-  hours.from.add(new Option(label, hour));
-  hours.to.add(new Option(label, hour));
-}
-hours.from.value = localStorage.from ?? 8;
-hours.to.value = localStorage.to ?? 18;
-
-function show({ status = '', manual = false, lay = false, empty = false, actions = false, finished = false }) {
-  $('status').textContent = status;
-  $('manual').hidden = !manual;
-  $('outfit').hidden = !lay;
-  $('empty').hidden = !empty;
-  $('actions').hidden = !actions;
-  $('wear').hidden = $('another').hidden = finished;
-  $('restart').hidden = !finished;
-}
-
-async function loadWeather() {
-  show({ status: 'Checking the weather…' });
+async function load() {
   try {
-    weather = await api(`/api/weather?from=${hours.from.value}&to=${hours.to.value}`);
+    const [times, worn] = await Promise.all([api('/api/times'), api('/api/worn')]);
+    if (!times.length) {
+      location.href = 'settings.html';
+      return;
+    }
+    cards = times.map(time => makeCard(time, worn.find(outfit => outfit.part === time.part)));
   } catch (error) {
+    $('status').textContent = error.message;
+    return;
+  }
+  const forecasts = await Promise.allSettled(cards.map(async card => {
+    card.weather = await api(`/api/weather?from=${card.from}&to=${card.to}`);
+  }));
+  const failed = forecasts.find(forecast => forecast.status === 'rejected');
+  if (failed) {
     // 503 means no forecast, and only then does typing it in help.
-    show({ status: error.message, manual: error.status === 503 });
+    $('status').textContent = failed.reason.message;
+    $('manual').hidden = failed.reason.status !== 503;
     return;
   }
-  skip = 0;
-  await loadOutfit();
+  await deal();
 }
 
-async function loadOutfit() {
-  let suggestion;
+function makeCard(time, worn) {
+  const title = element('button', {}, `${PARTS[time.part]} `,
+    element('span', { textContent: `${clock(time.from)} to ${clock(time.to)}` }));
+  const body = element('div');
+  const card = { ...time, skip: 0, items: worn?.items ?? [], reasons: [], worn: Boolean(worn), body,
+    node: element('article', { className: 'card' }, title, body) };
+  title.addEventListener('click', () => bringToFront(card));
+  return card;
+}
+
+/** Chooses an outfit for every card, then shows the deck with the current part of the day in front. */
+async function deal() {
   try {
-    suggestion = await api(
-      `/api/outfit?feelsLike=${weather.lowestFeelsLike}&rain=${weather.highestRainChance}&skip=${skip}`);
+    // One at a time, because each outfit avoids the tops already picked.
+    for (const card of cards) {
+      if (!card.worn) await choose(card);
+      draw(card);
+    }
   } catch (error) {
-    show({ status: error.message });
+    $('status').textContent = error.message;
     return;
   }
-  outfit = suggestion.outfit;
-  if (!outfit) {
-    const finished = skip > 0;
-    show({ status: suggestion.message, empty: !finished, actions: finished, finished });
-    return;
-  }
-  layOut(outfit.items);
-  $('weather').textContent = `Feels like ${Math.round(weather.lowestFeelsLike)}°C at the coldest, `
-    + `${weather.highestRainChance}% chance of rain`;
-  $('reasons').replaceChildren(...outfit.reasons.map(reason => element('p', { textContent: reason })));
-  $('wear').disabled = false;
-  $('another').disabled = false;
-  show({ lay: true, actions: true });
+  const nothing = cards.every(card => !card.items.length);
+  $('status').textContent = nothing ? cards[0].message : '';
+  $('empty').hidden = !nothing;
+  if (nothing) return;
+
+  const hour = new Date().getHours();
+  const now = cards.find(card => hour < card.to) ?? cards.at(-1);
+  $('deck').style.setProperty('--cards', cards.length);
+  $('deck').append(...cards.map(card => card.node));
+  $('deck').hidden = $('actions').hidden = false;
+  $('play').hidden = cards.length === 1;
+  bringToFront(now);
+  setPlaying(cards.length > 1 && !stillness.matches);
+}
+
+async function choose(card) {
+  const avoid = cards.filter(other => other !== card)
+    .flatMap(other => other.items.filter(item => item.category === 'TOP').map(item => item.id));
+  const { lowestFeelsLike, highestRainChance } = card.weather;
+  const { outfit, message } = await api(`/api/outfit?feelsLike=${lowestFeelsLike}&rain=${highestRainChance}`
+    + `&skip=${card.skip}&avoid=${avoid}`);
+  card.items = outfit?.items ?? [];
+  card.reasons = outfit?.reasons ?? [];
+  card.message = message;
+  card.worn = false;
+}
+
+function draw(card) {
+  const weather = `${Math.round(card.weather.lowestFeelsLike)}°C at the coldest, `
+    + `${card.weather.highestRainChance}% chance of rain`;
+  card.body.replaceChildren(
+    ...(card.items.length ? [layOut(card.items)] : [element('p', { textContent: card.message })]),
+    element('p', { className: 'weather', textContent: weather }),
+    ...card.reasons.map(reason => element('p', { textContent: reason })));
 }
 
 /** Lays the clothes out as they are worn: top above bottom, with layers and shoes beside them. */
 function layOut(items) {
-  const lay = element('div', { className: 'lay' });
-  const main = items.filter(item => item.category === 'TOP' || item.category === 'BOTTOM');
-  const beside = items.filter(item => !main.includes(item));
-  for (const column of [main, beside]) {
-    lay.append(element('div', {}, ...column.map(item =>
-      element('figure', {}, picture(item), element('figcaption', { textContent: `${item.name}, ${item.colour}` })))));
-  }
-  document.querySelector('.lay').replaceWith(lay);
+  const columns = [['TOP', 'BOTTOM'], ['OUTERWEAR', 'MID_LAYER', 'SHOES']];
+  return element('div', { className: 'lay' }, ...columns.map(categories =>
+    element('div', {}, ...categories.flatMap(category => items.filter(item => item.category === category)).map(item =>
+      element('figure', {}, picture(item), element('figcaption', { textContent: `${item.name}, ${item.colour}` }))))));
 }
 
-hours.addEventListener('change', () => {
-  localStorage.from = hours.from.value;
-  localStorage.to = hours.to.value;
-  loadWeather();
+/** Moves the cards to match their order, and the buttons to match the front card. */
+function arrange() {
+  cards.forEach((card, place) => {
+    card.node.style.setProperty('--place', place);
+    card.body.inert = place > 0;
+  });
+  const [front] = cards;
+  const finished = !front.items.length;
+  $('wear').textContent = front.worn ? 'Wearing this' : `Wear this ${PARTS[front.part].toLowerCase()}`;
+  $('wear').disabled = front.worn;
+  $('wear').hidden = finished;
+  $('another').textContent = finished ? 'Back to the first outfit' : 'Show another';
+  $('another').disabled = false;
+}
+
+function bringToFront(card) {
+  const from = cards.indexOf(card);
+  cards = [...cards.slice(from), ...cards.slice(0, from)];
+  arrange();
+}
+
+/** Slides the front card out to the side and tucks it in at the back. */
+function turn() {
+  const { node } = cards[0];
+  const before = getComputedStyle(node).transform;
+  bringToFront(cards[1]);
+  lastTurn = Date.now();
+  const aside = `translate(70%, ${(cards.length - 1) * 24}px) rotate(6deg)`;
+  node.animate([
+    { transform: before, zIndex: 10 },
+    { transform: aside, zIndex: 10, offset: 0.5 },
+    { transform: aside, zIndex: 0, offset: 0.5 },
+    { zIndex: 0 },
+  ], { duration: 900, easing: 'ease-in-out' });
+}
+
+function setPlaying(on) {
+  playing = on;
+  $('play').textContent = on ? 'Pause' : 'Play';
+}
+
+setInterval(() => {
+  if (playing && !document.hidden && !$('deck').matches(':hover')) turn();
+}, SECONDS_PER_CARD * 1000);
+
+// Touching the cards or their buttons means you have found the one you want, so hold still.
+for (const area of [$('deck'), $('actions')]) {
+  for (const type of ['pointerdown', 'focusin']) area.addEventListener(type, () => setPlaying(false));
+}
+$('play').addEventListener('click', () => {
+  setPlaying(!playing);
+  if (playing) turn();
+});
+
+/** A tap this soon after a turn was probably meant for the card that just left. */
+const tooSoon = () => Date.now() - lastTurn < 700;
+
+$('another').addEventListener('click', async () => {
+  if (tooSoon()) return;
+  const [card] = cards;
+  $('another').disabled = $('wear').disabled = true; // so a double tap can't skip one
+  card.skip = card.items.length ? card.skip + (card.worn ? 0 : 1) : 0;
+  try {
+    await choose(card);
+    draw(card);
+    $('status').textContent = '';
+  } catch (error) {
+    $('status').textContent = error.message;
+  }
+  arrange();
+});
+
+$('wear').addEventListener('click', async () => {
+  if (tooSoon()) return;
+  const [card] = cards;
+  $('another').disabled = $('wear').disabled = true;
+  try {
+    await api('/api/worn', { method: 'POST', json: { part: card.part, itemIds: card.items.map(item => item.id) } });
+    card.worn = true;
+    $('status').textContent = '';
+  } catch (error) {
+    $('status').textContent = error.message;
+  }
+  arrange();
 });
 
 $('manual').addEventListener('submit', event => {
   event.preventDefault();
   const form = event.target;
-  weather = { lowestFeelsLike: Number(form.feelsLike.value), highestRainChance: Number(form.rain.value) };
-  skip = 0;
-  loadOutfit();
+  const weather = { lowestFeelsLike: Number(form.feelsLike.value), highestRainChance: Number(form.rain.value) };
+  for (const card of cards) card.weather = weather;
+  form.hidden = true;
+  deal();
 });
 
-$('another').addEventListener('click', () => {
-  $('another').disabled = true; // until the next outfit arrives, so a double tap can't skip one
-  skip++;
-  loadOutfit();
-});
-
-$('restart').addEventListener('click', () => {
-  skip = 0;
-  loadOutfit();
-});
-
-$('wear').addEventListener('click', async () => {
-  $('wear').disabled = $('another').disabled = true;
-  try {
-    await api('/api/worn', { method: 'POST', json: { itemIds: outfit.items.map(item => item.id) } });
-    $('status').textContent = "Saved. You'll see different clothes for the next two days where possible.";
-  } catch (error) {
-    $('status').textContent = error.message;
-    $('wear').disabled = $('another').disabled = false;
-  }
-});
-
-loadWeather();
+load();

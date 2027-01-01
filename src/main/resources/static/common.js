@@ -8,6 +8,8 @@ export const CATEGORIES = {
   TOP: 'Tops', MID_LAYER: 'Mid layers', BOTTOM: 'Bottoms', SHOES: 'Shoes', OUTERWEAR: 'Outerwear',
 };
 
+export const PARTS = { MORNING: 'Morning', AFTERNOON: 'Afternoon', EVENING: 'Evening' };
+
 const DRAWINGS = {
   TOP: 'M35 18 L14 28 L20 48 L30 44 V84 H70 V44 L80 48 L86 28 L65 18 Q50 32 35 18Z',
   MID_LAYER: 'M36 16 L18 26 L10 76 L22 78 L30 46 V84 H70 V46 L78 78 L90 76 L82 26 L64 16 Q50 26 36 16Z',
@@ -62,6 +64,10 @@ export function picture(item) {
   svg.append(path);
   return svg;
 }
+
+export const clock = hour => `${String(hour).padStart(2, '0')}:00`;
+
+export const hourOptions = () => Array.from({ length: 24 }, (_, hour) => new Option(clock(hour), hour));
 
 export const capitalise = text => text[0].toUpperCase() + text.slice(1);
 

@@ -1,5 +1,6 @@
 :root {
   --page: #fafafa;
+  --card: #ffffff;
   --tile: #ececec;
   --text: #1c1c1c;
   --edge: #767676;
@@ -10,7 +11,7 @@
   font: 16px/1.5 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --page: #1a1b1e; --tile: #303238; --text: #f2f2f2; --edge: #8f9096; }
+  :root { --page: #1a1b1e; --card: #25262a; --tile: #303238; --text: #f2f2f2; --edge: #8f9096; }
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -51,22 +52,33 @@ summary { min-height: 48px; line-height: 48px; font-weight: 600; cursor: pointer
 .choices input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; }
 .swatch { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--edge); }
 
-/* Today */
-#hours { display: flex; gap: 16px; }
-#hours label { display: flex; align-items: center; gap: 8px; }
-#hours select { width: auto; padding: 8px; }
-.lay { display: flex; gap: 8px; height: clamp(360px, 54dvh, 640px); animation: appear 200ms ease-out; }
+/* Today: a deck of cards, one for each part of the day. --place is 0 at the front. */
+.tools { display: flex; align-items: center; gap: 16px; }
+.tools a { line-height: 48px; }
+main { overflow-x: clip; }
+#deck { display: grid; padding-bottom: calc((var(--cards) - 1) * 48px); }
+.card {
+  grid-area: 1 / 1; min-width: 0; padding: 0 16px 16px; border-radius: var(--radius);
+  background: var(--card); box-shadow: 0 0 16px rgb(0 0 0 / 0.16);
+  transform-origin: top; z-index: calc(9 - var(--place));
+  transform: translateY(calc((var(--cards) - 1 - var(--place)) * 48px)) scale(calc(1 - var(--place) * 0.04));
+  transition: transform 500ms ease-in-out;
+}
+.card > button { width: 100%; padding: 0; background: none; text-align: left; }
+.card > button span { font-weight: 400; }
+.card > div { padding-top: 8px; }
+.lay { display: flex; gap: 8px; height: clamp(240px, 36dvh, 480px); animation: appear 200ms ease-out; }
 .lay > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .lay > div:first-child { flex: 1.3; }
 .lay figure { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 @keyframes appear { from { opacity: 0; } }
-#weather { margin-top: 16px; font-size: 20px; line-height: 32px; font-weight: 600; }
+.weather { margin-top: 8px; font-weight: 600; }
 .credit { margin-top: 24px; }
 #status:not(:empty) { margin-bottom: 16px; }
 
 /* A photo, or a drawing in the item's colour when there isn't one */
 .photo { flex: 1; min-height: 0; width: 100%; border-radius: var(--radius); background: var(--tile); object-fit: cover; }
-svg.photo { padding: 16px; }
+svg.photo { padding: 8px; }
 svg.photo path { stroke: var(--edge); stroke-width: 1; stroke-linejoin: round; }
 figcaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -87,10 +99,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 /* Kept at the bottom of the screen, where a thumb can reach */
 .actions, nav { position: sticky; z-index: 1; width: 100%; max-width: 560px; margin: 0 auto; background: var(--page); display: flex; flex-wrap: wrap; gap: 8px; }
 .actions { bottom: calc(64px + env(safe-area-inset-bottom)); padding: 8px 16px; }
-.actions button { flex: 1; padding: 8px 16px; }
+.actions button { flex: 1; padding: 8px; }
 .actions #status { flex-basis: 100%; margin: 0; }
 nav { bottom: 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 nav a { flex: 1; min-height: 48px; display: grid; place-items: center; border-radius: var(--radius); text-decoration: none; }
 nav a[aria-current] { font-weight: 700; box-shadow: inset 0 -4px var(--accent); border-radius: 0; }
 
-@media (prefers-reduced-motion: reduce) { .lay { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lay { animation: none; } .card { transition: none; } }
+
+/* Settings */
+.part { padding: 8px 16px 16px; border-radius: var(--radius); background: var(--tile); }
+.part:has([hidden]) { padding-bottom: 8px; }

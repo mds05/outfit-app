@@ -13,10 +13,10 @@
   <main>
     <header>
       <h1>Today</h1>
-      <form id="hours" aria-label="Hours you are out">
-        <label>Out <select name="from"></select></label>
-        <label>Back <select name="to"></select></label>
-      </form>
+      <div class="tools">
+        <button id="play" hidden>Pause</button>
+        <a href="settings.html">Settings</a>
+      </div>
     </header>
 
     <p id="status" role="status">Checking the weather…</p>
@@ -27,11 +27,7 @@
       <button class="main">Find an outfit</button>
     </form>
 
-    <section id="outfit" aria-label="Your outfit" hidden>
-      <div class="lay"><div></div><div></div></div>
-      <p id="weather"></p>
-      <div id="reasons"></div>
-    </section>
+    <div id="deck" hidden></div>
 
     <p id="empty" hidden><a href="wardrobe.html">Open your wardrobe</a></p>
     <p class="credit">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a></p>
@@ -39,8 +35,7 @@
 
   <div class="actions" id="actions" hidden>
     <button id="another">Show another</button>
-    <button id="wear" class="main">Wear this</button>
-    <button id="restart" hidden>Back to the first outfit</button>
+    <button id="wear" class="main"></button>
   </div>
   <nav aria-label="Pages">
     <a href="/" aria-current="page">Today</a>

@@ -123,7 +123,7 @@ class AccountsApiTest {
                 .andExpect(status().isNotFound());
         mvc.perform(json(put("/api/items/" + id + "/wash"), "{\"inWash\":true}").cookie(alex).with(csrf()))
                 .andExpect(status().isNotFound());
-        mvc.perform(json(post("/api/worn"), "{\"itemIds\":[" + id + "]}").cookie(alex).with(csrf()))
+        mvc.perform(json(post("/api/worn"), "{\"part\":\"MORNING\",\"itemIds\":[" + id + "]}").cookie(alex).with(csrf()))
                 .andExpect(status().isNotFound());
         mvc.perform(delete("/api/items/" + id).cookie(alex).with(csrf())).andExpect(status().isNotFound());
 

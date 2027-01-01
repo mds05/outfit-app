@@ -82,8 +82,8 @@ class OutfitChooserTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0, -3", "1, -3", "2, -3", "3, 0"})
-    void onlyTheLastTwoDaysCountAsRecent(int daysAgo, int expectedScore) {
+    @CsvSource({"0, 0", "1, -3", "2, -3", "3, 0"})
+    void onlyYesterdayAndTheDayBeforeCountAsRecent(int daysAgo, int expectedScore) {
         List<Item> wardrobe = List.of(wornDaysAgo(daysAgo, tee), jeans, wornDaysAgo(daysAgo, trainers));
 
         assertThat(chooser.rank(wardrobe, MILD_AND_DRY, NO_PREFERENCES, TODAY).getFirst().score())
