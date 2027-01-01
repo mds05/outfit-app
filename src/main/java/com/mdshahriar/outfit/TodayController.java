@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,13 +29,14 @@ class TodayController {
 
     /** {@code skip} is how many better outfits have already been turned down. */
     @GetMapping("/api/outfit")
-    public Suggestion outfit(@RequestParam double feelsLike, @RequestParam int rain, @RequestParam int skip) {
-        List<Item> wardrobe = items.findAll();
+    public Suggestion outfit(@AuthenticationPrincipal Account me, @RequestParam double feelsLike, @RequestParam int rain,
+                             @RequestParam int skip) {
+        List<Item> wardrobe = items.findAll(me.id());
         List<Category> missing = chooser.missing(wardrobe);
         if (!missing.isEmpty()) {
             return new Suggestion(null, "You need a clean " + list(missing) + " to make an outfit.");
         }
-        List<Outfit> outfits = chooser.rank(wardrobe, new DayWeather(feelsLike, rain), preferences.load(),
+        List<Outfit> outfits = chooser.rank(wardrobe, new DayWeather(feelsLike, rain), preferences.load(me.id()),
                 LocalDate.now(clock));
         if (outfits.isEmpty()) {
             return new Suggestion(null, "Every outfit you could make has colours you marked as a clash.");
@@ -48,8 +50,8 @@ class TodayController {
     @PostMapping("/api/worn")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void wear(@RequestBody Worn worn) {
-        for (long id : worn.itemIds()) items.setLastWorn(id, LocalDate.now(clock));
+    public void wear(@AuthenticationPrincipal Account me, @RequestBody Worn worn) {
+        for (long id : worn.itemIds()) items.setLastWorn(me.id(), id, LocalDate.now(clock));
     }
 
     /** "top", "top and bottom" or "top, bottom and pair of shoes". */

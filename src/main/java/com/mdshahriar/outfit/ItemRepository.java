@@ -9,6 +9,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
+/** Every method takes the owner, so nobody can reach another person's items. */
 @Repository
 class ItemRepository {
 
@@ -18,41 +19,46 @@ class ItemRepository {
         this.db = db;
     }
 
-    List<Item> findAll() {
-        return db.sql("SELECT * FROM item ORDER BY id").query(ItemRepository::toItem).list();
+    List<Item> findAll(long owner) {
+        return db.sql("SELECT * FROM item WHERE account_id = ? ORDER BY id").param(owner).query(ItemRepository::toItem).list();
     }
 
-    Item find(long id) {
-        return db.sql("SELECT * FROM item WHERE id = ?").param(id).query(ItemRepository::toItem)
+    Item find(long owner, long id) {
+        return db.sql("SELECT * FROM item WHERE account_id = ? AND id = ?").params(owner, id).query(ItemRepository::toItem)
                 .optional().orElseThrow(ItemNotFoundException::new);
     }
 
-    long add(ItemDetails item, String photo) {
+    long add(long owner, ItemDetails item, String photo) {
         KeyHolder key = new GeneratedKeyHolder();
-        db.sql("INSERT INTO item (name, category, colour, warmth, waterproof, photo) VALUES (?, ?, ?, ?, ?, ?)")
-                .params(item.name(), item.category().name(), item.colour(), item.warmth(), item.waterproof(), photo)
+        db.sql("INSERT INTO item (account_id, name, category, colour, warmth, waterproof, photo)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?)")
+                .params(owner, item.name(), item.category().name(), item.colour(), item.warmth(), item.waterproof(),
+                        photo)
                 .update(key, "id");
         return key.getKey().longValue();
     }
 
-    void update(long id, ItemDetails item, String photo) {
+    void update(long owner, long id, ItemDetails item, String photo) {
         mustExist(db.sql("""
                 UPDATE item SET name = ?, category = ?, colour = ?, warmth = ?, waterproof = ?, photo = ?
-                WHERE id = ?""")
-                .params(item.name(), item.category().name(), item.colour(), item.warmth(), item.waterproof(), photo, id)
+                WHERE account_id = ? AND id = ?""")
+                .params(item.name(), item.category().name(), item.colour(), item.warmth(), item.waterproof(), photo,
+                        owner, id)
                 .update());
     }
 
-    void setInWash(long id, boolean inWash) {
-        mustExist(db.sql("UPDATE item SET in_wash = ? WHERE id = ?").params(inWash, id).update());
+    void setInWash(long owner, long id, boolean inWash) {
+        mustExist(db.sql("UPDATE item SET in_wash = ? WHERE account_id = ? AND id = ?")
+                .params(inWash, owner, id).update());
     }
 
-    void setLastWorn(long id, LocalDate day) {
-        mustExist(db.sql("UPDATE item SET last_worn = ? WHERE id = ?").params(day, id).update());
+    void setLastWorn(long owner, long id, LocalDate day) {
+        mustExist(db.sql("UPDATE item SET last_worn = ? WHERE account_id = ? AND id = ?")
+                .params(day, owner, id).update());
     }
 
-    void delete(long id) {
-        mustExist(db.sql("DELETE FROM item WHERE id = ?").param(id).update());
+    void delete(long owner, long id) {
+        mustExist(db.sql("DELETE FROM item WHERE account_id = ? AND id = ?").params(owner, id).update());
     }
 
     private static void mustExist(int rowsChanged) {

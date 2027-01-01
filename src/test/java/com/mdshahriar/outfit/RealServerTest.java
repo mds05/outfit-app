@@ -2,6 +2,8 @@ package com.mdshahriar.outfit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.CookieManager;
+import java.net.http.HttpClient;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,6 +11,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
@@ -18,9 +21,13 @@ class RealServerTest {
     @TempDir
     private Path folder;
 
+    /** Shared by every request, as a phone's browser would. */
+    private final CookieManager cookies = new CookieManager();
+
     @Test
-    void itemsAndPhotosSurviveARestart() throws Exception {
+    void itemsPhotosAndLoginSurviveARestart() throws Exception {
         try (ConfigurableApplicationContext app = start()) {
+            signUpAndLogIn(app);
             assertThat(addItem(app, WardrobeApiTest.png()).getStatusCode().value()).isEqualTo(201);
         }
         try (ConfigurableApplicationContext app = start()) {
@@ -35,6 +42,7 @@ class RealServerTest {
     @Test
     void refusesAHugePhotoWithAClearMessage() {
         try (ConfigurableApplicationContext app = start()) {
+            signUpAndLogIn(app);
             ResponseEntity<String> response = addItem(app, new byte[12 * 1024 * 1024]);
 
             assertThat(response.getStatusCode().value()).isEqualTo(413);
@@ -48,14 +56,28 @@ class RealServerTest {
                 "--outfit.photos=" + folder.resolve("photos"));
     }
 
-    private static RestClient client(ConfigurableApplicationContext app) {
+    private RestClient client(ConfigurableApplicationContext app) {
         return RestClient.builder()
                 .baseUrl("http://localhost:" + app.getEnvironment().getProperty("local.server.port"))
+                .requestFactory(new JdkClientHttpRequestFactory(
+                        HttpClient.newBuilder().cookieHandler(cookies).build()))
+                .defaultRequest(request -> cookies.getCookieStore().getCookies().stream()
+                        .filter(cookie -> cookie.getName().equals("XSRF-TOKEN"))
+                        .forEach(cookie -> request.header("X-XSRF-TOKEN", cookie.getValue())))
                 .defaultStatusHandler(status -> true, (request, response) -> {})
                 .build();
     }
 
-    private static ResponseEntity<String> addItem(ConfigurableApplicationContext app, byte[] photo) {
+    private void signUpAndLogIn(ConfigurableApplicationContext app) {
+        client(app).get().uri("/login.html").retrieve().toBodilessEntity();
+        for (String path : new String[] {"/api/signup", "/api/login"}) {
+            assertThat(client(app).post().uri(path + "?username=sam&password=correct horse").retrieve()
+                    .toBodilessEntity().getStatusCode().value()).isEqualTo(204);
+        }
+        client(app).get().uri("/login.html").retrieve().toBodilessEntity();
+    }
+
+    private ResponseEntity<String> addItem(ConfigurableApplicationContext app, byte[] photo) {
         LinkedMultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
         form.add("name", "Tee");
         form.add("category", "TOP");

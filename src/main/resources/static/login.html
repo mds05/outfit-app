@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Log in – Outfit app</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="login.js"></script>
+</head>
+<body>
+  <main>
+    <form id="login" class="stack">
+      <h1 id="title">Log in</h1>
+      <p>Get dressed for today's weather, from clothes you already own.</p>
+      <label>Username <input name="username" autocomplete="username" autocapitalize="none" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <p id="hint" hidden>Use at least 8 characters, and a password you don't use anywhere else. It can't be reset by email.</p>
+      <p id="error" role="alert"></p>
+      <button class="main" id="submit">Log in</button>
+      <button type="button" id="switch">Create an account instead</button>
+    </form>
+  </main>
+</body>
+</html>
