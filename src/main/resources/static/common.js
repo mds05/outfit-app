@@ -21,11 +21,18 @@ export async function api(path, options = {}) {
   if (options.json !== undefined) {
     options = { ...options, body: JSON.stringify(options.json), headers: { 'Content-Type': 'application/json' } };
   }
+  // Proves to the server that the request came from these pages.
+  const token = document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1];
+  if (token) options = { ...options, headers: { ...options.headers, 'X-XSRF-TOKEN': token } };
   let response;
   try {
     response = await fetch(path, options);
   } catch {
     throw new Error("Can't reach the app. Check it is running on your computer, then reload this page.");
+  }
+  if (response.status === 401 && path !== '/api/login') {
+    location.href = '/login.html';
+    return new Promise(() => {}); // The page is about to change, so nothing should carry on.
   }
   const text = await response.text();
   const body = text ? JSON.parse(text) : null;

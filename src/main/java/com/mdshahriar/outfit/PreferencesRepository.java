@@ -15,22 +15,23 @@ class PreferencesRepository {
         this.db = db;
     }
 
-    public Preferences load() {
-        Set<String> suitsMe = db.sql("SELECT colour FROM suiting_colour").query(String.class).set();
-        Set<ColourPair> clashes = db.sql("SELECT first_colour, second_colour FROM colour_clash")
+    public Preferences load(long owner) {
+        Set<String> suitsMe = db.sql("SELECT colour FROM suiting_colour WHERE account_id = ?").param(owner)
+                .query(String.class).set();
+        Set<ColourPair> clashes = db.sql("SELECT first_colour, second_colour FROM colour_clash WHERE account_id = ?").param(owner)
                 .query((row, n) -> new ColourPair(row.getString(1), row.getString(2))).set();
         return new Preferences(suitsMe, clashes);
     }
 
     @Transactional
-    public void replace(Preferences preferences) {
-        db.sql("DELETE FROM suiting_colour").update();
-        db.sql("DELETE FROM colour_clash").update();
+    public void replace(long owner, Preferences preferences) {
+        db.sql("DELETE FROM suiting_colour WHERE account_id = ?").param(owner).update();
+        db.sql("DELETE FROM colour_clash WHERE account_id = ?").param(owner).update();
         for (String colour : normalise(preferences.suitsMe())) {
-            db.sql("INSERT INTO suiting_colour VALUES (?)").param(colour).update();
+            db.sql("INSERT INTO suiting_colour VALUES (?, ?)").params(owner, colour).update();
         }
         for (ColourPair pair : inOrder(preferences.clashes())) {
-            db.sql("INSERT INTO colour_clash VALUES (?, ?)").params(pair.first(), pair.second()).update();
+            db.sql("INSERT INTO colour_clash VALUES (?, ?, ?)").params(owner, pair.first(), pair.second()).update();
         }
     }
 
