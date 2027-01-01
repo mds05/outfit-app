@@ -47,6 +47,10 @@ class ItemRepository {
         mustExist(db.sql("UPDATE item SET in_wash = ? WHERE id = ?").params(inWash, id).update());
     }
 
+    void setLastWorn(long id, LocalDate day) {
+        mustExist(db.sql("UPDATE item SET last_worn = ? WHERE id = ?").params(day, id).update());
+    }
+
     void delete(long id) {
         mustExist(db.sql("DELETE FROM item WHERE id = ?").param(id).update());
     }

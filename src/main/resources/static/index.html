@@ -2,11 +2,50 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Outfit app</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Today – Outfit app</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="today.js"></script>
 </head>
 <body>
-  <h1>Outfit app</h1>
-  <p>It works. Today's outfit will go here.</p>
+  <main>
+    <header>
+      <h1>Today</h1>
+      <form id="hours" aria-label="Hours you are out">
+        <label>Out <select name="from"></select></label>
+        <label>Back <select name="to"></select></label>
+      </form>
+    </header>
+
+    <p id="status" role="status">Checking the weather…</p>
+
+    <form id="manual" class="stack" hidden>
+      <label>Coldest it will feel, in °C <input name="feelsLike" type="number" min="-30" max="45" step="0.1" required></label>
+      <label>Chance of rain, in % <input name="rain" type="number" min="0" max="100" required></label>
+      <button class="main">Find an outfit</button>
+    </form>
+
+    <section id="outfit" aria-label="Your outfit" hidden>
+      <div class="lay"><div></div><div></div></div>
+      <p id="weather"></p>
+      <div id="reasons"></div>
+    </section>
+
+    <p id="empty" hidden><a href="wardrobe.html">Open your wardrobe</a></p>
+    <p class="credit">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a></p>
+  </main>
+
+  <div class="actions" id="actions" hidden>
+    <button id="another">Show another</button>
+    <button id="wear" class="main">Wear this</button>
+    <button id="restart" hidden>Back to the first outfit</button>
+  </div>
+  <nav aria-label="Pages">
+    <a href="/" aria-current="page">Today</a>
+    <a href="wardrobe.html">Wardrobe</a>
+    <a href="colours.html">Colours</a>
+  </nav>
 </body>
 </html>

@@ -67,10 +67,9 @@ class OutfitChooser {
                                         LocalDate today) {
         List<String> reasons = new ArrayList<>();
         int surplus = warmth(items) - warmthTarget(weather.lowestFeelsLike());
-        reasons.add("It feels like " + Math.round(weather.lowestFeelsLike()) + "°C at the coldest, "
-                + (surplus < -1 ? "so you may be cold in this."
-                : surplus > 1 ? "so you may be warm in this."
-                : "and these layers suit that."));
+        reasons.add(surplus < -1 ? "You may be cold in this."
+                : surplus > 1 ? "You may be too warm in this."
+                : "These layers suit the temperature.");
         if (weather.highestRainChance() >= RAIN_LIKELY) {
             String rain = "Rain is likely (" + weather.highestRainChance() + "%), ";
             items.stream().filter(item -> item.category() == OUTERWEAR && item.waterproof()).findFirst()

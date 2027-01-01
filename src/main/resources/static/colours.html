@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Colours – Outfit app</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="colours.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>Colours</h1></header>
+
+    <form id="colours" class="stack">
+      <section class="stack">
+        <h2>Colours that suit me</h2>
+        <p>Tops and outerwear in these colours get a small boost. Nothing you own is ever hidden.</p>
+        <div class="choices" id="suits" role="group" aria-label="Colours that suit me"></div>
+
+        <details>
+          <summary>Start from my skin tone</summary>
+          <div class="stack">
+            <p>This is style opinion, so treat it as a starting point. If the veins on your wrist look blue, your undertone is often cool. If they look green, it is often warm.</p>
+            <label>Skin tone <select id="tone">
+              <option value="LIGHT">Light</option><option value="MEDIUM">Medium</option><option value="DEEP">Deep</option>
+            </select></label>
+            <label>Undertone <select id="undertone">
+              <option value="COOL">Cool</option><option value="NEUTRAL">Neutral or not sure</option><option value="WARM">Warm</option>
+            </select></label>
+            <button type="button" id="starter">Replace my colours with this list</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="stack">
+        <h2>Colours that clash</h2>
+        <p>These pairs are never put together in an outfit.</p>
+        <ul id="clashes"></ul>
+        <div class="pair">
+          <label>First <select id="first"></select></label>
+          <label>Second <select id="second"></select></label>
+        </div>
+        <button type="button" id="add-clash">Add this clash</button>
+      </section>
+    </form>
+  </main>
+
+  <div class="actions">
+    <p id="status" role="status"></p>
+    <button class="main" form="colours">Save colours</button>
+  </div>
+  <nav aria-label="Pages">
+    <a href="/">Today</a>
+    <a href="wardrobe.html">Wardrobe</a>
+    <a href="colours.html" aria-current="page">Colours</a>
+  </nav>
+</body>
+</html>

@@ -9,3 +9,13 @@ CREATE TABLE IF NOT EXISTS item (
     last_worn  DATE,
     photo      VARCHAR(60)
 );
+
+CREATE TABLE IF NOT EXISTS suiting_colour (
+    colour VARCHAR(30) PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS colour_clash (
+    first_colour  VARCHAR(30) NOT NULL,
+    second_colour VARCHAR(30) NOT NULL,
+    PRIMARY KEY (first_colour, second_colour)
+);
