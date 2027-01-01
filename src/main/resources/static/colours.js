@@ -1,7 +1,14 @@
 import { api, capitalise, COLOURS, colourOptions, element } from './common.js';
 
 const $ = id => document.getElementById(id);
+const settingUp = location.search === '?setup';
 let clashes = [];
+
+if (settingUp) {
+  document.querySelector('nav').hidden = true;
+  $('skip').hidden = false;
+  document.querySelector('details').open = true;
+}
 
 for (const [colour, hex] of Object.entries(COLOURS)) {
   const swatch = element('span', { className: 'swatch' });
@@ -42,6 +49,7 @@ async function load() {
   }
 }
 
+$('skip').addEventListener('click', () => { location.href = '/'; });
 $('suits').addEventListener('change', changed);
 
 $('starter').addEventListener('click', async () => {
@@ -68,6 +76,7 @@ $('colours').addEventListener('submit', async event => {
   try {
     await api('/api/preferences', { method: 'PUT', json: { suitsMe, clashes } });
     $('status').textContent = 'Colours saved.';
+    if (settingUp) location.href = '/';
   } catch (error) {
     $('status').textContent = error.message;
   }

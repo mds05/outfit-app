@@ -105,7 +105,9 @@ class OutfitChooser {
     /** Shoes and outerwear are left out: wearing those daily is normal. */
     private static boolean wornRecently(Item item, LocalDate today) {
         return item.category() != SHOES && item.category() != OUTERWEAR
-                && item.lastWorn() != null && !item.lastWorn().isBefore(today.minusDays(2));
+                && item.lastWorn() != null && !item.lastWorn().isBefore(today.minusDays(2))
+                // Keeping the same jeans on all day is fine.
+                && item.lastWorn().isBefore(today);
     }
 
     private static boolean clashes(List<Item> items, Preferences preferences) {

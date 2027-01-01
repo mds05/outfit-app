@@ -11,11 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.Clock;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +32,10 @@ class TodayApiTest {
 
     @Autowired
     private MockMvc mvc;
+    @Autowired
+    private JdbcClient db;
+    @Autowired
+    private Clock clock;
 
     @Test
     void suggestsAnOutfitThenSaysWhenThereAreNoMore() throws Exception {
@@ -67,21 +74,66 @@ class TodayApiTest {
     }
 
     @Test
-    void wearingAnOutfitPushesItDownTheList() throws Exception {
+    void usesADifferentTopFromTheRestOfTheDayWhenThereIsOne() throws Exception {
         int tee = add("Tee", "TOP", "white");
-        add("Navy tee", "TOP", "navy");
         add("Jeans", "BOTTOM", "blue");
         add("Trainers", "SHOES", "black");
-        outfit(0).andExpect(jsonPath("$.outfit.items[*].name", hasItem("Tee")));
+        avoiding(tee).andExpect(jsonPath("$.outfit.items[*].name", hasItem("Tee")));
 
-        wear(tee).andExpect(status().isNoContent());
+        add("Navy tee", "TOP", "navy");
 
-        outfit(0).andExpect(jsonPath("$.outfit.items[*].name", hasItem("Navy tee")));
+        avoiding(tee).andExpect(jsonPath("$.outfit.items[*].name", hasItem("Navy tee")));
+    }
+
+    @Test
+    void remembersWhatYouWoreForEachPartOfToday() throws Exception {
+        int tee = add("Tee", "TOP", "white");
+        int shirt = add("Shirt", "TOP", "blue");
+        wear("MORNING", tee).andExpect(status().isNoContent());
+        wear("EVENING", tee);
+        wear("EVENING", shirt);
+
+        mvc.perform(get("/api/worn"))
+                .andExpect(jsonPath("$[*].part", contains("MORNING", "EVENING")))
+                .andExpect(jsonPath("$[0].items[*].name", contains("Tee")))
+                .andExpect(jsonPath("$[1].items[*].name", contains("Shirt")));
+    }
+
+    @Test
+    void changingYourMindMeansTheFirstChoiceWasNotWorn() throws Exception {
+        int tee = add("Tee", "TOP", "white");
+        int shirt = add("Shirt", "TOP", "blue");
+        wear("MORNING", tee);
+        wear("MORNING", shirt);
+
+        mvc.perform(get("/api/items")).andExpect(jsonPath("$[0].lastWorn").value(nullValue()))
+                .andExpect(jsonPath("$[1].lastWorn").value(LocalDate.now(clock).toString()));
+    }
+
+    @Test
+    void aNewDayStartsWithNothingWorn() throws Exception {
+        int tee = add("Tee", "TOP", "white");
+        wear("MORNING", tee);
+        db.sql("UPDATE worn SET worn_on = worn_on - 1").update();
+
+        mvc.perform(get("/api/worn")).andExpect(jsonPath("$", empty()));
+        mvc.perform(get("/api/items"))
+                .andExpect(jsonPath("$[0].lastWorn").value(LocalDate.now(clock).minusDays(1).toString()));
+    }
+
+    @Test
+    void anItemYouHaveWornCanStillBeDeleted() throws Exception {
+        int tee = add("Tee", "TOP", "white");
+        wear("MORNING", tee);
+
+        mvc.perform(delete("/api/items/{id}", tee)).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/worn")).andExpect(jsonPath("$", empty()));
     }
 
     @Test
     void cannotWearAnItemThatIsGone() throws Exception {
-        wear(999_999).andExpect(status().isNotFound());
+        wear("MORNING", 999_999).andExpect(status().isNotFound());
     }
 
     @Test
@@ -117,8 +169,13 @@ class TodayApiTest {
         return mvc.perform(get("/api/outfit?feelsLike=18&rain=0&skip={skip}", skip)).andExpect(status().isOk());
     }
 
-    private ResultActions wear(int id) throws Exception {
-        return mvc.perform(post("/api/worn").contentType(APPLICATION_JSON).content("{\"itemIds\":[" + id + "]}"));
+    private ResultActions avoiding(int id) throws Exception {
+        return mvc.perform(get("/api/outfit?feelsLike=18&rain=0&skip=0&avoid={id}", id));
+    }
+
+    private ResultActions wear(String part, int id) throws Exception {
+        return mvc.perform(post("/api/worn").contentType(APPLICATION_JSON)
+                .content("{\"part\":\"" + part + "\",\"itemIds\":[" + id + "]}"));
     }
 
     private ResultActions savePreferences(String json) throws Exception {
