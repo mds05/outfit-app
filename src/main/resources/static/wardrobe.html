@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Wardrobe – Outfit app</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="wardrobe.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>Wardrobe</h1></header>
+    <p id="status" role="status">Opening your wardrobe…</p>
+    <div id="items"></div>
+  </main>
+
+  <div class="actions"><button id="add" class="main">Add an item</button></div>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form class="stack">
+      <h2 id="editor-title"></h2>
+      <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png"></label>
+      <label>Name <input name="name" required maxlength="60" placeholder="Grey hoodie"></label>
+      <label>Type <select name="category" required></select></label>
+      <label>Colour <select name="colour" required></select></label>
+      <fieldset>
+        <legend>Warmth, from 1 (thin) to 5 (very warm)</legend>
+        <div class="choices" id="warmth"></div>
+      </fieldset>
+      <label class="tick"><input name="waterproof" type="checkbox" value="true"> Waterproof</label>
+      <p id="error" role="alert"></p>
+      <button class="main">Save item</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button type="button" id="delete">Delete item</button>
+    </form>
+  </dialog>
+  <nav aria-label="Pages">
+    <a href="/">Today</a>
+    <a href="wardrobe.html" aria-current="page">Wardrobe</a>
+    <a href="colours.html">Colours</a>
+  </nav>
+</body>
+</html>

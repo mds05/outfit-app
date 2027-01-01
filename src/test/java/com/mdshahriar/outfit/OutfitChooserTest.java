@@ -140,7 +140,7 @@ class OutfitChooserTest {
         List<String> reasons = rank(new DayWeather(12.4, 80), suits("white"), raincoat).getFirst().reasons();
 
         assertThat(reasons).containsExactly(
-                "It feels like 12°C at the coldest, and these layers suit that.",
+                "These layers suit the temperature.",
                 "Rain is likely (80%), so the raincoat is waterproof.",
                 "White suits you.");
     }
@@ -151,12 +151,12 @@ class OutfitChooserTest {
 
         assertThat(chooser.rank(wardrobe, new DayWeather(-0.4, 0), NO_PREFERENCES, TODAY).getFirst().reasons())
                 .containsExactly(
-                        "It feels like 0°C at the coldest, so you may be cold in this.",
+                        "You may be cold in this.",
                         "You wore the white tee in the last two days.");
         Item parka = item(4, "Parka", TOP, "green", 5);
         assertThat(chooser.rank(List.of(parka, jeans, trainers), MILD_AND_DRY, NO_PREFERENCES, TODAY)
                 .getFirst().reasons())
-                .containsExactly("It feels like 18°C at the coldest, so you may be warm in this.");
+                .containsExactly("You may be too warm in this.");
     }
 
     @Test
